@@ -206,7 +206,11 @@ pub fn pin_input_len(input: &str) -> usize {
 pub fn split_pin_groups(first: &str, second: &str) -> (String, String) {
     let cap = |s: &str| -> String { s.chars().take(PIN_GROUP_LEN).collect() };
     if first.chars().count() > PIN_GROUP_LEN && second.is_empty() {
-        let overflow = first.chars().skip(PIN_GROUP_LEN).take(PIN_GROUP_LEN).collect();
+        let overflow = first
+            .chars()
+            .skip(PIN_GROUP_LEN)
+            .take(PIN_GROUP_LEN)
+            .collect();
         (cap(first), overflow)
     } else {
         (cap(first), cap(second))

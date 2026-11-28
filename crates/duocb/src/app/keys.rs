@@ -67,7 +67,9 @@ pub(crate) fn handle_global_key(
     }
 
     let handled = match app.screen {
-        Screen::Home if focus_free => handle_configure_key(app, esc, enter, up, down, &letter, &command),
+        Screen::Home if focus_free => {
+            handle_configure_key(app, esc, enter, up, down, &letter, &command)
+        }
         Screen::CardSetup if focus_free => {
             // S shows a PIN here; C joins with the PIN and optional host IP
             // entered on this screen.
@@ -184,7 +186,10 @@ fn handle_configure_key(
             } else if letter('i') {
                 app.import_peer_card();
             } else if command('t') || letter('t') {
-                let Some(encoded) = app.self_card.as_ref().map(duocb_core::auth::IdentityCard::encode)
+                let Some(encoded) = app
+                    .self_card
+                    .as_ref()
+                    .map(duocb_core::auth::IdentityCard::encode)
                 else {
                     return false;
                 };
@@ -302,7 +307,10 @@ mod tests {
         app.connect_selected_peer();
         assert_eq!(app.screen, Screen::Session);
         assert!(app.session_active);
-        assert!(!app.retry_available(), "a live session has nothing to retry");
+        assert!(
+            !app.retry_available(),
+            "a live session has nothing to retry"
+        );
         assert!(!plain(&mut app, "r"), "so R does nothing");
 
         // The runtime gave up reconnecting after the link dropped.

@@ -205,9 +205,13 @@ pub enum DialSpec {
 /// Commands from the UI thread to the networking runtime.
 #[derive(Debug, Clone)]
 pub enum UiCommand {
-    StartServer { mode: ServerMode },
+    StartServer {
+        mode: ServerMode,
+    },
     StopServer,
-    Connect { spec: DialSpec },
+    Connect {
+        spec: DialSpec,
+    },
     Disconnect,
     /// Card setup: mint and publish a fresh PIN immediately, invalidating every
     /// previously shown PIN — their auth keys are dropped and their LAN
@@ -217,7 +221,9 @@ pub enum UiCommand {
     /// arrives as the next [`NetEvent::PinRotated`]. An error event if no
     /// card-setup server session is running.
     RefreshPin,
-    SendClipboard { text: String },
+    SendClipboard {
+        text: String,
+    },
     /// Request a point-in-time snapshot of the live connection's paths, answered
     /// with [`NetEvent::ConnPath`]. Empty if no connection is up.
     QueryConnPath,
@@ -304,7 +310,10 @@ pub enum NetEvent {
     /// A clipboard item arrived. `pulled` marks a resume re-delivery — the
     /// peer's latest sent item, fetched when an interrupted connection came
     /// back — which the UI should drop if it already holds that content.
-    ItemReceived { text: String, pulled: bool },
+    ItemReceived {
+        text: String,
+        pulled: bool,
+    },
     ItemSent,
     Error(String),
 }

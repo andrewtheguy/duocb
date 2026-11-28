@@ -21,7 +21,7 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use futures::stream::{FuturesUnordered, StreamExt};
 use iroh::EndpointId;
 use nostr_sdk::prelude::Keys;
@@ -30,7 +30,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 
-use super::{LanFound, LOOKUP_TIMEOUT};
+use super::{LOOKUP_TIMEOUT, LanFound};
 use crate::pin_record;
 
 /// Cap on the record a joiner will read (and a host will serve): the JSON is a
@@ -70,8 +70,8 @@ pub async fn advertise(
     node_id: &EndpointId,
     addrs: &[SocketAddr],
 ) -> Result<UnicastListener> {
-    let content =
-        pin_record::encrypt_pin_payload(keys, node_id).context("encrypting the unicast PIN record")?;
+    let content = pin_record::encrypt_pin_payload(keys, node_id)
+        .context("encrypting the unicast PIN record")?;
     let record = UnicastRecord {
         e: content,
         addrs: addrs.to_vec(),
@@ -130,7 +130,12 @@ pub async fn lookup(ip: IpAddr, candidates: &[Keys]) -> Result<Option<LanFound>>
     }
     let mut probes: FuturesUnordered<_> = candidates
         .iter()
-        .map(|keys| fetch_and_decrypt(SocketAddr::new(ip, super::side_channel_port(keys)), candidates))
+        .map(|keys| {
+            fetch_and_decrypt(
+                SocketAddr::new(ip, super::side_channel_port(keys)),
+                candidates,
+            )
+        })
         .collect();
     let race = async {
         while let Some(found) = probes.next().await {
@@ -201,8 +206,10 @@ mod tests {
         // The host advertises under the current bucket's key (candidates[0]); the
         // joiner probes every candidate's port and hits that one.
         let node_id = iroh::SecretKey::generate().public();
-        let addrs: Vec<SocketAddr> =
-            vec!["192.168.1.9:4433".parse().unwrap(), "[2001:db8::7]:4444".parse().unwrap()];
+        let addrs: Vec<SocketAddr> = vec![
+            "192.168.1.9:4433".parse().unwrap(),
+            "[2001:db8::7]:4444".parse().unwrap(),
+        ];
 
         let _listener = advertise(&candidates[0], &node_id, &addrs).await.unwrap();
 

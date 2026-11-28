@@ -48,8 +48,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use crate::auth::IdentityCard;
 use crate::protocol::{
-    CardOffer, MAX_CONTROL_MESSAGE_SIZE, decode_card_offer, encode_card_offer,
-    read_length_prefixed,
+    CardOffer, MAX_CONTROL_MESSAGE_SIZE, decode_card_offer, encode_card_offer, read_length_prefixed,
 };
 
 /// How many trailing bytes to absorb while waiting for the peer's stream to
@@ -93,8 +92,8 @@ where
 
     // Same verifying parse a pasted card gets: signature, kind, identifier,
     // schema, name rules, and the clock-free expiry checks.
-    let card = IdentityCard::parse(&offer.card)
-        .context("the peer offered an invalid identity card")?;
+    let card =
+        IdentityCard::parse(&offer.card).context("the peer offered an invalid identity card")?;
 
     // Only now finish our stream — so the peer seeing our end-of-stream proves
     // we already have its card.

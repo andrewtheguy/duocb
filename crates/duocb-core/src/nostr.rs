@@ -147,7 +147,11 @@ fn pin_kind() -> Kind {
 /// yields a node id, which is not a credential — dialing it still
 /// has to pass the in-band PIN auth, and the card that crosses is not trusted
 /// until a human compares fingerprints (`crate::card_exchange`).
-pub async fn publish_pin_record(keys: &Keys, node_id: &EndpointId, relays: &[String]) -> Result<()> {
+pub async fn publish_pin_record(
+    keys: &Keys,
+    node_id: &EndpointId,
+    relays: &[String],
+) -> Result<()> {
     let content = crate::pin_record::encrypt_pin_payload(keys, node_id)?;
     let expiration = Timestamp::now() + PIN_EVENT_TTL_SECS;
     let client = connect_client(relays).await?;

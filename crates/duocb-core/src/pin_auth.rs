@@ -119,9 +119,14 @@ fn confirm_mac(
     id_d: &str,
     id_l: &str,
 ) -> Result<[u8; 32]> {
-    let mut mac =
-        Hmac::<Sha256>::new_from_slice(key).context("keying the PIN confirmation MAC")?;
-    mac.update(format!("{PAKE_DOMAIN}|confirm|{}|{slot}|{id_d}|{id_l}", dir.as_str()).as_bytes());
+    let mut mac = Hmac::<Sha256>::new_from_slice(key).context("keying the PIN confirmation MAC")?;
+    mac.update(
+        format!(
+            "{PAKE_DOMAIN}|confirm|{}|{slot}|{id_d}|{id_l}",
+            dir.as_str()
+        )
+        .as_bytes(),
+    );
     Ok(mac.finalize().into_bytes().into())
 }
 
@@ -206,13 +211,21 @@ where
         let reason = confirm.reason.unwrap_or_else(|| "unknown".to_string());
         anyhow::bail!("PIN authentication rejected: {reason}");
     }
-    let slot = confirm.slot.context("listener accepted but named no slot")?;
+    let slot = confirm
+        .slot
+        .context("listener accepted but named no slot")?;
     anyhow::ensure!(slot < PAKE_SLOTS, "listener named out-of-range slot {slot}");
     let mac = confirm
         .confirm
         .context("listener accepted but sent no confirmation")?;
     let mac = decode_b64(&mac, "the listener's confirmation")?;
-    let expected = confirm_mac(&keys[slot], Direction::Listener, slot, dialer_id, listener_id)?;
+    let expected = confirm_mac(
+        &keys[slot],
+        Direction::Listener,
+        slot,
+        dialer_id,
+        listener_id,
+    )?;
     if !bool::from(mac.as_slice().ct_eq(&expected)) {
         anyhow::bail!("listener failed to prove PIN possession (wrong peer?)");
     }
@@ -307,7 +320,13 @@ where
     //    rather than briefly told it was accepted and then dropped.
     match matched {
         Some(slot) if commit() => {
-            let mac = confirm_mac(&keys[slot], Direction::Listener, slot, dialer_id, listener_id)?;
+            let mac = confirm_mac(
+                &keys[slot],
+                Direction::Listener,
+                slot,
+                dialer_id,
+                listener_id,
+            )?;
             let confirm = PinConfirm::accepted(slot, URL_SAFE_NO_PAD.encode(mac));
             write_frame(send, &encode_pin_confirm(&confirm)?).await?;
             Ok(())
@@ -328,7 +347,9 @@ where
                 &encode_pin_confirm(&PinConfirm::rejected("PIN authentication failed"))?,
             )
             .await?;
-            anyhow::bail!("no recent PIN matched the dialer's PAKE confirmation (wrong or expired PIN)");
+            anyhow::bail!(
+                "no recent PIN matched the dialer's PAKE confirmation (wrong or expired PIN)"
+            );
         }
     }
 }
@@ -372,12 +393,30 @@ mod tests {
     fn confirm_mac_separates_direction_slot_and_ids() {
         let key = [7u8; 32];
         let base = confirm_mac(&key, Direction::Dialer, 0, "id-d", "id-l").unwrap();
-        assert_eq!(base, confirm_mac(&key, Direction::Dialer, 0, "id-d", "id-l").unwrap());
-        assert_ne!(base, confirm_mac(&key, Direction::Listener, 0, "id-d", "id-l").unwrap());
-        assert_ne!(base, confirm_mac(&key, Direction::Dialer, 1, "id-d", "id-l").unwrap());
-        assert_ne!(base, confirm_mac(&key, Direction::Dialer, 0, "other", "id-l").unwrap());
-        assert_ne!(base, confirm_mac(&key, Direction::Dialer, 0, "id-d", "other").unwrap());
-        assert_ne!(base, confirm_mac(&[8u8; 32], Direction::Dialer, 0, "id-d", "id-l").unwrap());
+        assert_eq!(
+            base,
+            confirm_mac(&key, Direction::Dialer, 0, "id-d", "id-l").unwrap()
+        );
+        assert_ne!(
+            base,
+            confirm_mac(&key, Direction::Listener, 0, "id-d", "id-l").unwrap()
+        );
+        assert_ne!(
+            base,
+            confirm_mac(&key, Direction::Dialer, 1, "id-d", "id-l").unwrap()
+        );
+        assert_ne!(
+            base,
+            confirm_mac(&key, Direction::Dialer, 0, "other", "id-l").unwrap()
+        );
+        assert_ne!(
+            base,
+            confirm_mac(&key, Direction::Dialer, 0, "id-d", "other").unwrap()
+        );
+        assert_ne!(
+            base,
+            confirm_mac(&[8u8; 32], Direction::Dialer, 0, "id-d", "id-l").unwrap()
+        );
     }
 
     // The node ids used across the handshake tests; both halves agree on them in the happy path.
@@ -457,9 +496,8 @@ mod tests {
         let candidates = vec![password(&pin)];
 
         let dialer = pin.clone();
-        let dialer_task = async move {
-            dialer_handshake(&mut a_write, &mut a_read, &dialer, ID_D, ID_L).await
-        };
+        let dialer_task =
+            async move { dialer_handshake(&mut a_write, &mut a_read, &dialer, ID_D, ID_L).await };
         let listener_task = async move {
             let pakes = read_pin_request(&mut b_read).await?;
             listener_handshake(
@@ -512,13 +550,9 @@ mod tests {
         // (e.g. a relay whose QUIC session terminates at another id). The PAKE keys diverge and
         // no confirmation can verify.
         let pin = test_pin();
-        let (d, l) = run_handshake_with_ids(
-            &pin,
-            &[&pin],
-            (ID_D, ID_L),
-            ("some-other-dialer-id", ID_L),
-        )
-        .await;
+        let (d, l) =
+            run_handshake_with_ids(&pin, &[&pin], (ID_D, ID_L), ("some-other-dialer-id", ID_L))
+                .await;
         assert!(d.is_err(), "dialer must be rejected on a node-id mismatch");
         assert!(l.is_err(), "listener must reject on a node-id mismatch");
     }
@@ -589,8 +623,9 @@ mod tests {
         let (mut b_read, mut b_write) = tokio::io::split(b);
         let dialer_task =
             async move { dialer_handshake(&mut a_write, &mut a_read, &pin, ID_D, ID_L).await };
-        let rogue_task =
-            async move { rogue_listener_claims_acceptance(&mut b_write, &mut b_read, claim_slot).await };
+        let rogue_task = async move {
+            rogue_listener_claims_acceptance(&mut b_write, &mut b_read, claim_slot).await
+        };
         let (d, r) = tokio::join!(dialer_task, rogue_task);
         r.expect("the rogue listener's own protocol run must not fail");
         d.expect_err("the dialer must refuse a listener that cannot prove the PIN")

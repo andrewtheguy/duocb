@@ -75,7 +75,9 @@ impl Ipv4Subnet {
 /// entry). Loopback interfaces and non-private addresses (public, 169.254
 /// link-local) are excluded; the result is deduplicated.
 pub fn local_private_ipv4_subnets() -> Vec<Ipv4Subnet> {
-    let default_index = netdev::get_default_interface().ok().map(|iface| iface.index);
+    let default_index = netdev::get_default_interface()
+        .ok()
+        .map(|iface| iface.index);
     let mut interfaces = netdev::get_interfaces();
     // Default-route interface first; the rest keep their reported order.
     interfaces.sort_by_key(|iface| Some(iface.index) != default_index);
@@ -152,7 +154,9 @@ impl JoinIpConstraint {
     /// The locked network prefix the user types after, e.g. `"10.22.33."`; empty
     /// when the constraint is inactive (free full-IP entry).
     pub fn locked_prefix(&self) -> String {
-        self.primary().map(Ipv4Subnet::locked_prefix).unwrap_or_default()
+        self.primary()
+            .map(Ipv4Subnet::locked_prefix)
+            .unwrap_or_default()
     }
 
     /// Placeholder for the editable tail field, describing how many octets
@@ -246,10 +250,22 @@ mod tests {
 
     #[test]
     fn host_placeholder_counts_the_editable_octets() {
-        assert_eq!(constraint(&["10.22.33.0/24"]).host_placeholder(), "last octet");
-        assert_eq!(constraint(&["10.22.32.0/20"]).host_placeholder(), "last 2 octets");
-        assert_eq!(constraint(&["192.168.1.0/16"]).host_placeholder(), "last 2 octets");
-        assert_eq!(constraint(&["10.0.0.0/8"]).host_placeholder(), "last 3 octets");
+        assert_eq!(
+            constraint(&["10.22.33.0/24"]).host_placeholder(),
+            "last octet"
+        );
+        assert_eq!(
+            constraint(&["10.22.32.0/20"]).host_placeholder(),
+            "last 2 octets"
+        );
+        assert_eq!(
+            constraint(&["192.168.1.0/16"]).host_placeholder(),
+            "last 2 octets"
+        );
+        assert_eq!(
+            constraint(&["10.0.0.0/8"]).host_placeholder(),
+            "last 3 octets"
+        );
         assert_eq!(JoinIpConstraint::unconstrained().host_placeholder(), "");
     }
 
@@ -258,7 +274,10 @@ mod tests {
         let s = subnet("10.22.32.0/20");
         assert_eq!(
             s.range(),
-            ("10.22.32.0".parse().unwrap(), "10.22.47.255".parse().unwrap())
+            (
+                "10.22.32.0".parse().unwrap(),
+                "10.22.47.255".parse().unwrap()
+            )
         );
         assert_eq!(s.label(), "10.22.32.0/20");
     }

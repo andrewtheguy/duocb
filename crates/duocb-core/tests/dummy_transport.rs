@@ -13,8 +13,8 @@ use std::net::SocketAddr;
 
 use anyhow::Result;
 use duocb_core::auth::Identity;
-use duocb_core::net::{SessionRole, session_role};
 use duocb_core::hosting_record;
+use duocb_core::net::{SessionRole, session_role};
 use duocb_core::transport::dummy::{self, TcpSession, UniTcpSession, recv_item, send_item};
 use duocb_core::transport::{
     SessionTransport, TransportAddr, authenticate_dialer, authenticate_listener,
@@ -151,10 +151,7 @@ async fn an_untrusted_application_key_is_refused_over_any_transport() {
     );
     // The listener drops the connection instead of signing, so the dialer's
     // failure is the truncated stream rather than a rejection frame.
-    assert!(
-        !format!("{error:#}").is_empty(),
-        "the dialer must fail too"
-    );
+    assert!(!format!("{error:#}").is_empty(), "the dialer must fail too");
 }
 
 /// The endpoint ids are signed, so both ends have to name the connection the
@@ -198,7 +195,8 @@ async fn transport_ids_that_disagree_fail_the_handshake() {
 #[tokio::test(flavor = "multi_thread")]
 async fn both_ends_label_the_connection_identically() {
     let (listener, addr) = loopback_listener().await;
-    let accepting = tokio::spawn(async move { TcpSession::accept(&listener).await.expect("accept") });
+    let accepting =
+        tokio::spawn(async move { TcpSession::accept(&listener).await.expect("accept") });
     let dialing = TcpSession::dial(addr).await.expect("dial");
     let accepted = accepting.await.expect("accept task");
 
@@ -252,7 +250,9 @@ async fn peers_find_each_other_through_a_pairwise_hosting_record() {
     let (mut send, mut recv) = authenticate_dialer(transport, &joiner, host_key)
         .await
         .expect("dialer handshake");
-    send_item(&mut send, "found by rendezvous").await.expect("send");
+    send_item(&mut send, "found by rendezvous")
+        .await
+        .expect("send");
     assert_eq!(
         recv_item(&mut recv).await.expect("receive"),
         "echo: found by rendezvous"
@@ -296,5 +296,8 @@ async fn a_hosting_record_is_readable_only_by_its_peer_and_its_transport() {
         Ok(_) => panic!("nothing here TCP can dial"),
         Err(error) => format!("{error:#}"),
     };
-    assert!(error.contains("bluetooth"), "the error names the transport: {error}");
+    assert!(
+        error.contains("bluetooth"),
+        "the error names the transport: {error}"
+    );
 }

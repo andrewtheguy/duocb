@@ -144,14 +144,9 @@ pub async fn dnssd_advertise_pin_record(
     addrs: &[SocketAddr],
 ) -> Result<LanAdvert> {
     let content = crate::pin_record::encrypt_pin_payload(keys, node_id)?;
-    dnssd::advertise(
-        PIN_SERVICE_TYPE,
-        &pin_instance_name(keys),
-        content,
-        addrs,
-    )
-    .await
-    .map(LanAdvert)
+    dnssd::advertise(PIN_SERVICE_TYPE, &pin_instance_name(keys), content, addrs)
+        .await
+        .map(LanAdvert)
 }
 
 /// Look up the PIN rendezvous record over DNS-SD, trying each candidate keypair
@@ -360,10 +355,7 @@ mod tests {
             // Link-local v6 is undialable without a scope id — dropped.
             "fe80::1".parse().unwrap(),
         ];
-        assert_eq!(
-            assemble_addrs(&ips, 4433, Some(4444)),
-            vec![v4, v6],
-        );
+        assert_eq!(assemble_addrs(&ips, 4433, Some(4444)), vec![v4, v6],);
         assert_eq!(
             assemble_addrs(&ips[1..2], 4433, None),
             vec!["[2001:db8::7]:4433".parse::<SocketAddr>().unwrap()],

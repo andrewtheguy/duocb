@@ -281,9 +281,7 @@ enum SessionKey {
     /// The channel is part of the key: it decides which transport stack the
     /// endpoint is built with, so a session started on a different channel must
     /// not inherit an endpoint bound for the old one.
-    ServerCardSetup {
-        channel: SignalChannel,
-    },
+    ServerCardSetup { channel: SignalChannel },
     ServerKey {
         public_key: nostr_sdk::PublicKey,
         /// The one peer this host is hosting for: pointing a session at a
@@ -305,9 +303,9 @@ enum SessionKey {
 
 fn session_key(kind: &SessionKind) -> SessionKey {
     match kind {
-        SessionKind::Server(ServerMode::CardSetup { channel, .. }) => SessionKey::ServerCardSetup {
-            channel: *channel,
-        },
+        SessionKind::Server(ServerMode::CardSetup { channel, .. }) => {
+            SessionKey::ServerCardSetup { channel: *channel }
+        }
         SessionKind::Server(ServerMode::Key {
             identity,
             peer_public_key,
@@ -550,18 +548,18 @@ pub async fn net_main(
                 memory = None;
                 events.status(ConnStatus::Idle);
             }
-            UiCommand::RefreshPin => {
-                match session.as_ref().and_then(|s| s.pin_refresh.as_ref()) {
-                    Some(refresh) => refresh.notify_one(),
-                    None => events.error("No PIN is being published"),
-                }
-            }
+            UiCommand::RefreshPin => match session.as_ref().and_then(|s| s.pin_refresh.as_ref()) {
+                Some(refresh) => refresh.notify_one(),
+                None => events.error("No PIN is being published"),
+            },
             UiCommand::SendClipboard { text } => {
                 let sent = session
                     .as_ref()
                     .is_some_and(|s| s.clip_tx.send(text).is_ok());
                 if !sent {
-                    events.error("Not connected — select each device and press Connect on both first");
+                    events.error(
+                        "Not connected — select each device and press Connect on both first",
+                    );
                 }
             }
             UiCommand::QueryConnPath => {
@@ -669,26 +667,25 @@ async fn run_server_session(
 
         // Auth runs on the single session stream; on success the same stream
         // stays open for clipboard frames (no separate data stream / handshake).
-        let (send, recv, authenticated_key) =
-            match auth_as_listener(
-                &conn,
-                Some(KeyListener {
-                    identity: &key_identity,
-                    peer_public_key,
-                }),
-                None,
-                &claim,
-                node_id,
-            )
-            .await
-            {
-                Ok(streams) => streams,
-                Err(e) => {
-                    log::warn!("Auth failed for {remote_id}: {e:#}");
-                    events.status(ConnStatus::Waiting);
-                    continue;
-                }
-            };
+        let (send, recv, authenticated_key) = match auth_as_listener(
+            &conn,
+            Some(KeyListener {
+                identity: &key_identity,
+                peer_public_key,
+            }),
+            None,
+            &claim,
+            node_id,
+        )
+        .await
+        {
+            Ok(streams) => streams,
+            Err(e) => {
+                log::warn!("Auth failed for {remote_id}: {e:#}");
+                events.status(ConnStatus::Waiting);
+                continue;
+            }
+        };
         events.send(NetEvent::PeerPaired {
             peer_node_id: remote_id.to_string(),
             peer_public_key: authenticated_key.map(|key| key.to_hex()),
@@ -1109,7 +1106,9 @@ async fn run_card_setup_host(
                 // host "waiting" on a code nobody can read and no one else
                 // could use anyway. End the session and say what happened.
                 if claim.peek().is_some_and(|c| c.node_id == Some(remote_id)) {
-                    log::warn!("Card setup with {remote_id} failed after the PIN was accepted: {e:#}");
+                    log::warn!(
+                        "Card setup with {remote_id} failed after the PIN was accepted: {e:#}"
+                    );
                     events.error(format!("{e:#}"));
                     break;
                 }
@@ -1149,7 +1148,10 @@ async fn refuse_latecomers(endpoint: &iroh::Endpoint) {
         };
         match handshake {
             Ok(conn) => {
-                log::info!("Refusing {}: this card setup is already done", conn.remote_id());
+                log::info!(
+                    "Refusing {}: this card setup is already done",
+                    conn.remote_id()
+                );
                 conn.close(SERVER_BUSY_CODE.into(), b"busy");
             }
             Err(e) => log::debug!("A latecomer's handshake failed before it could be refused: {e}"),
@@ -1200,7 +1202,9 @@ async fn run_card_setup_joiner(
             r = resolve_card_setup(&canonical_pin, target_ip, channel, &relays) => r?,
         };
         if addr.id == own_id {
-            anyhow::bail!("That PIN belongs to this device — show it on one device and type it on the other");
+            anyhow::bail!(
+                "That PIN belongs to this device — show it on one device and type it on the other"
+            );
         }
 
         events.status(ConnStatus::Connecting);
@@ -2037,7 +2041,11 @@ async fn auth_as_listener(
     pin_cache: Option<&RecentPins>,
     claim: &PairClaim,
     own_id: iroh::EndpointId,
-) -> Result<(iroh::endpoint::SendStream, iroh::endpoint::RecvStream, Option<nostr_sdk::PublicKey>)> {
+) -> Result<(
+    iroh::endpoint::SendStream,
+    iroh::endpoint::RecvStream,
+    Option<nostr_sdk::PublicKey>,
+)> {
     let remote_id = conn.remote_id();
     let existing = claim.peek();
     let pin_claimed_by_other = existing.as_ref().is_some_and(|claimed| {
@@ -2246,18 +2254,14 @@ mod tests {
             relays: Vec::new(),
         };
 
-        let server = create_server_endpoint(
-            EndpointReadiness::LanDirect,
-            iroh::SecretKey::generate(),
-        )
-        .await
-        .unwrap();
-        let client = create_client_endpoint(
-            EndpointReadiness::LanDirect,
-            iroh::SecretKey::generate(),
-        )
-        .await
-        .unwrap();
+        let server =
+            create_server_endpoint(EndpointReadiness::LanDirect, iroh::SecretKey::generate())
+                .await
+                .unwrap();
+        let client =
+            create_client_endpoint(EndpointReadiness::LanDirect, iroh::SecretKey::generate())
+                .await
+                .unwrap();
         assert_ne!(
             server.id().to_string(),
             server_identity.public_key().to_hex(),
@@ -2320,7 +2324,11 @@ mod tests {
         assert!(!message.contains("fresh card"), "{message}");
 
         let stale = Identity::generate()
-            .card_valid_from("client", "x9Y8z7W6", unix_now() - crate::auth::CARD_TTL_SECS - 1)
+            .card_valid_from(
+                "client",
+                "x9Y8z7W6",
+                unix_now() - crate::auth::CARD_TTL_SECS - 1,
+            )
             .unwrap();
         assert!(expired_card_message(&stale).contains("expired"));
     }
@@ -2576,7 +2584,8 @@ mod tests {
             matches!(event, NetEvent::Status(ConnStatus::Idle)).then_some(())
         });
         assert!(
-            !rx.try_iter().any(|event| matches!(event, NetEvent::ClientReady { .. })),
+            !rx.try_iter()
+                .any(|event| matches!(event, NetEvent::ClientReady { .. })),
             "no endpoint should be created for an expired peer"
         );
 
@@ -2771,7 +2780,10 @@ mod tests {
         );
 
         // The link is real: an item sent from the host arrives at the joiner.
-        srv_session.clip_tx.send("over the LAN".to_string()).unwrap();
+        srv_session
+            .clip_tx
+            .send("over the LAN".to_string())
+            .unwrap();
         let text = wait_for_event(&cli_rx, Duration::from_secs(30), |ev| match ev {
             NetEvent::ItemReceived { text, .. } => Some(text.clone()),
             _ => None,
@@ -2910,12 +2922,14 @@ mod tests {
             relays: Vec::new(),
         };
 
-        let server = create_server_endpoint(EndpointReadiness::LanDirect, iroh::SecretKey::generate())
-            .await
-            .unwrap();
-        let client = create_client_endpoint(EndpointReadiness::LanDirect, iroh::SecretKey::generate())
-            .await
-            .unwrap();
+        let server =
+            create_server_endpoint(EndpointReadiness::LanDirect, iroh::SecretKey::generate())
+                .await
+                .unwrap();
+        let client =
+            create_client_endpoint(EndpointReadiness::LanDirect, iroh::SecretKey::generate())
+                .await
+                .unwrap();
         let server_id = server.id();
         let server_addr = server.addr();
         let claim = PairClaim::default();
@@ -2945,7 +2959,12 @@ mod tests {
             server_public: nostr_sdk::PublicKey,
             client_public: nostr_sdk::PublicKey,
             claim: &PairClaim,
-        ) -> (Bi, Bi, iroh::endpoint::Connection, iroh::endpoint::Connection) {
+        ) -> (
+            Bi,
+            Bi,
+            iroh::endpoint::Connection,
+            iroh::endpoint::Connection,
+        ) {
             let listener = tokio::spawn({
                 let server = server.clone();
                 let claim = claim.clone();
@@ -3109,15 +3128,19 @@ mod tests {
 
         // The device the user meant to pair answers first and takes its card.
         let (a_tx, a_rx) = std::sync::mpsc::channel();
-        let mut a_session =
-            Some(start_test_session(SessionKind::Client(dial()), EventSender::new(a_tx, None)));
+        let mut a_session = Some(start_test_session(
+            SessionKind::Client(dial()),
+            EventSender::new(a_tx, None),
+        ));
         wait_for_event(&a_rx, Duration::from_secs(120), received_card);
         wait_for_event(&srv_rx, Duration::from_secs(30), received_card);
 
         // Now the bystander tries the same code.
         let (b_tx, b_rx) = std::sync::mpsc::channel();
-        let mut b_session =
-            Some(start_test_session(SessionKind::Client(dial()), EventSender::new(b_tx, None)));
+        let mut b_session = Some(start_test_session(
+            SessionKind::Client(dial()),
+            EventSender::new(b_tx, None),
+        ));
 
         let start = Instant::now();
         let mut refused: Option<String> = None;
