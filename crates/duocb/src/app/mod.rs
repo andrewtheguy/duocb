@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 
 use crate::clipboard::SystemClipboard;
 use crate::{ConfigureStep, Screen};
-use duocb_core::net::endpoint::ConnPath;
 use duocb_core::auth::{Identity, IdentityCard};
+use duocb_core::net::endpoint::ConnPath;
 use duocb_core::net::{ConnStatus, KeyIdentity, NetEvent, NetHandle, SignalChannel, UiCommand};
 use item::ClipItem;
 
@@ -403,8 +403,7 @@ impl App {
                 // and could never be imported — refuse it here instead of
                 // showing a confirmation screen with nothing to confirm.
                 if card.public_key() == self.identity.public_key() {
-                    self.error =
-                        Some("The other side sent back this device's own card".into());
+                    self.error = Some("The other side sent back this device's own card".into());
                     self.screen = Screen::CardSetup;
                 } else {
                     self.pending_peer_card = Some(*card);
@@ -462,7 +461,8 @@ impl App {
                 if pulled && self.inbox.iter().any(|item| item.text == text) {
                     return;
                 }
-                self.inbox.insert(0, ClipItem::new(text, jiff::Zoned::now()));
+                self.inbox
+                    .insert(0, ClipItem::new(text, jiff::Zoned::now()));
                 // Bounded retention (see MAX_INBOX_ITEMS): drop the oldest.
                 self.inbox.truncate(MAX_INBOX_ITEMS);
             }
@@ -719,14 +719,11 @@ impl App {
         if self.peers.is_empty() {
             return;
         }
-        let current = self
-            .selected_peer
-            .as_deref()
-            .and_then(|key| {
-                self.peers
-                    .iter()
-                    .position(|peer| peer.public_key().to_hex() == key)
-            });
+        let current = self.selected_peer.as_deref().and_then(|key| {
+            self.peers
+                .iter()
+                .position(|peer| peer.public_key().to_hex() == key)
+        });
         let next = match current {
             None => {
                 if delta > 0 {
@@ -764,7 +761,10 @@ impl App {
         // Storing a card outside its window would record trust that cannot
         // pair, so refuse it here rather than at the first Connect.
         if card.is_expired() {
-            self.error = Some(unusable_card_message(&card, "get a fresh one from the other device"));
+            self.error = Some(unusable_card_message(
+                &card,
+                "get a fresh one from the other device",
+            ));
             return false;
         }
         if let Some(existing) = self
@@ -939,7 +939,8 @@ impl App {
     /// thing the user has to fix.
     fn card_setup_dial_problem(&self) -> String {
         use duocb_core::subnet::JoinIpOutcome;
-        if duocb_core::pin::normalize_pin(&format!("{}{}", self.in_pin_a, self.in_pin_b)).is_none() {
+        if duocb_core::pin::normalize_pin(&format!("{}{}", self.in_pin_a, self.in_pin_b)).is_none()
+        {
             return "Enter the full eight-character PIN shown on the other device".into();
         }
         // Same wording as the field's inline error (see `sync`), so the banner
@@ -1387,7 +1388,11 @@ pub(crate) mod card_setup_tests {
     /// device with a clock a day slow would see every card it is handed.
     fn future_peer_card(name: &str) -> IdentityCard {
         let card = Identity::generate()
-            .card_valid_from(name, "x9Y8z7W6", duocb_core::auth::unix_now() + 24 * 60 * 60)
+            .card_valid_from(
+                name,
+                "x9Y8z7W6",
+                duocb_core::auth::unix_now() + 24 * 60 * 60,
+            )
             .unwrap();
         assert!(card.is_not_yet_valid());
         card
@@ -1426,7 +1431,9 @@ pub(crate) mod card_setup_tests {
     #[test]
     fn a_not_yet_valid_received_card_is_refused_with_clock_guidance() {
         let (mut app, path) = configured_app();
-        app.apply_event(NetEvent::PeerCardReceived(Box::new(future_peer_card("laptop"))));
+        app.apply_event(NetEvent::PeerCardReceived(Box::new(future_peer_card(
+            "laptop",
+        ))));
 
         app.import_received_card();
 
@@ -1481,7 +1488,11 @@ pub(crate) mod card_setup_tests {
         assert!(app.self_card.is_none());
 
         app.open_card_setup();
-        assert_eq!(app.screen, Screen::Home, "no card to offer, so no card setup");
+        assert_eq!(
+            app.screen,
+            Screen::Home,
+            "no card to offer, so no card setup"
+        );
         assert!(app.card_setup_host_mode().is_none());
         assert!(app.card_setup_dial_spec().is_none());
 
@@ -1582,7 +1593,10 @@ pub(crate) mod card_setup_tests {
                         })),
                     ) => {
                         assert_eq!(dialed, channel, "clipboard dialer channel");
-                        assert!(!identity.relays.is_empty(), "a dialer needs relays to query");
+                        assert!(
+                            !identity.relays.is_empty(),
+                            "a dialer needs relays to query"
+                        );
                     }
                     (role, other) => panic!("expected a clipboard {role:?}, got {other:?}"),
                 }
@@ -1676,7 +1690,11 @@ pub(crate) mod card_setup_tests {
         app.join_card_setup();
 
         assert!(!app.session_active, "a bad PIN must not dial");
-        assert_eq!(app.screen, Screen::CardSetup, "and must not advance a screen");
+        assert_eq!(
+            app.screen,
+            Screen::CardSetup,
+            "and must not advance a screen"
+        );
         assert!(
             app.error.as_deref().is_some_and(|e| e.contains("PIN")),
             "the banner must name the PIN, got {:?}",
@@ -1715,7 +1733,11 @@ pub(crate) mod card_setup_tests {
         app.apply_event(NetEvent::PinCleared);
         app.apply_event(NetEvent::Status(ConnStatus::Idle));
 
-        assert_eq!(app.screen, Screen::CardConfirm, "the user is still deciding");
+        assert_eq!(
+            app.screen,
+            Screen::CardConfirm,
+            "the user is still deciding"
+        );
         assert_eq!(
             app.pending_peer_card.as_ref().map(IdentityCard::public_key),
             Some(card.public_key())
@@ -1855,10 +1877,12 @@ pub(crate) mod card_setup_tests {
         // identical value.
         assert_eq!(
             pairing_code,
-            duocb_core::auth::pairing_code(&card.public_key(), &app.identity.public_key())
-                .unwrap()
+            duocb_core::auth::pairing_code(&card.public_key(), &app.identity.public_key()).unwrap()
         );
-        assert!(!pairing_code.is_empty(), "the user must have something to compare");
+        assert!(
+            !pairing_code.is_empty(),
+            "the user must have something to compare"
+        );
         assert_eq!(expiry, card_expiry_note(&card));
 
         // And it clears once the card is dealt with, so a stale pairing code

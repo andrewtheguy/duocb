@@ -26,8 +26,8 @@ const SERVICE: &str = "duocb";
 /// depend on the environment without anyone noticing.
 pub fn init_store() -> Result<()> {
     #[cfg(target_os = "macos")]
-    let store = apple_native_keyring_store::keychain::Store::new()
-        .context("opening the macOS Keychain")?;
+    let store =
+        apple_native_keyring_store::keychain::Store::new().context("opening the macOS Keychain")?;
     #[cfg(target_os = "linux")]
     let store = dbus_secret_service_keyring_store::Store::new().context(
         "connecting to the Secret Service on the session bus \
@@ -129,6 +129,10 @@ mod tests {
             .unwrap()
             .delete_credential()
             .expect("cleanup");
-        assert_eq!(load_identity(&account).unwrap(), None, "entry should be gone");
+        assert_eq!(
+            load_identity(&account).unwrap(),
+            None,
+            "entry should be gone"
+        );
     }
 }

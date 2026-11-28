@@ -467,7 +467,8 @@ pub unsafe extern "C" fn duocb_display_identity(
     out_buf: *mut c_char,
     out_len: usize,
 ) -> c_int {
-    let (Some(name), Some(suffix)) = (unsafe { cstr_arg(name) }, unsafe { cstr_arg(suffix) }) else {
+    let (Some(name), Some(suffix)) = (unsafe { cstr_arg(name) }, unsafe { cstr_arg(suffix) })
+    else {
         return -1;
     };
     write_result(
@@ -625,9 +626,9 @@ pub unsafe extern "C" fn duocb_session_role(
     self_card: *const c_char,
     peer_card: *const c_char,
 ) -> c_int {
-    let (Some(mine), Some(theirs)) =
-        (unsafe { cstr_arg(self_card) }, unsafe { cstr_arg(peer_card) })
-    else {
+    let (Some(mine), Some(theirs)) = (unsafe { cstr_arg(self_card) }, unsafe {
+        cstr_arg(peer_card)
+    }) else {
         return -1;
     };
     let (Ok(mine), Ok(theirs)) = (IdentityCard::parse(mine), IdentityCard::parse(theirs)) else {
@@ -669,7 +670,11 @@ pub unsafe extern "C" fn duocb_normalize_pin(
     let Some(canonical) = duocb_core::pin::normalize_pin(pin) else {
         return 0;
     };
-    if write_cstr(out_buf, out_len, &canonical) { 1 } else { -1 }
+    if write_cstr(out_buf, out_len, &canonical) {
+        1
+    } else {
+        -1
+    }
 }
 
 /// Render a canonical PIN in its display form (`XXXX-XXXX`).
@@ -705,7 +710,11 @@ pub unsafe extern "C" fn duocb_sanitize_pin_chars(
     let Some(input) = (unsafe { cstr_arg(input) }) else {
         return -1;
     };
-    write_result(out_buf, out_len, &duocb_core::pin::sanitize_pin_chars(input))
+    write_result(
+        out_buf,
+        out_len,
+        &duocb_core::pin::sanitize_pin_chars(input),
+    )
 }
 
 /// Redistribute a two-group PIN entry across its fields, so typing past the end
@@ -722,8 +731,7 @@ pub unsafe extern "C" fn duocb_split_pin_groups(
     out_buf: *mut c_char,
     out_len: usize,
 ) -> c_int {
-    let (Some(first), Some(second)) =
-        (unsafe { cstr_arg(first) }, unsafe { cstr_arg(second) })
+    let (Some(first), Some(second)) = (unsafe { cstr_arg(first) }, unsafe { cstr_arg(second) })
     else {
         return -1;
     };
@@ -982,7 +990,10 @@ fn build_start_plan(cfg: FfiConfig) -> Result<StartPlan, String> {
     // belong to the one role that dials a PIN.
     let card_setup = matches!(cfg.role, Role::CardHost | Role::CardJoin);
     if card_setup && (cfg.identity_secret.is_some() || !cfg.peers.is_empty()) {
-        return Err("card setup accepts only role, iroh_secret, self_card, pin, ip, channel and relays".into());
+        return Err(
+            "card setup accepts only role, iroh_secret, self_card, pin, ip, channel and relays"
+                .into(),
+        );
     }
     if cfg.role != Role::CardJoin && (cfg.pin.is_some() || cfg.ip.is_some()) {
         return Err("pin and ip are only valid for the card_join role".into());
@@ -993,13 +1004,16 @@ fn build_start_plan(cfg: FfiConfig) -> Result<StartPlan, String> {
 
     match cfg.role {
         Role::CardHost => {
-            return Ok(StartPlan::host(iroh_secret, UiCommand::StartServer {
-                mode: ServerMode::CardSetup {
-                    self_card: Box::new(self_card),
-                    channel,
-                    relays,
+            return Ok(StartPlan::host(
+                iroh_secret,
+                UiCommand::StartServer {
+                    mode: ServerMode::CardSetup {
+                        self_card: Box::new(self_card),
+                        channel,
+                        relays,
+                    },
                 },
-            }));
+            ));
         }
         Role::CardJoin => {
             let canonical_pin =
@@ -1013,20 +1027,25 @@ fn build_start_plan(cfg: FfiConfig) -> Result<StartPlan, String> {
                 Some(_) if !channel.lan() => {
                     return Err("ip needs a channel that uses the local network".into());
                 }
-                Some(ip) => Some(std::net::IpAddr::V4(ip.parse::<std::net::Ipv4Addr>().map_err(
-                    |_| "invalid host IP (enter the IPv4 address shown on the other device)",
-                )?)),
+                Some(ip) => Some(std::net::IpAddr::V4(
+                    ip.parse::<std::net::Ipv4Addr>().map_err(
+                        |_| "invalid host IP (enter the IPv4 address shown on the other device)",
+                    )?,
+                )),
                 None => None,
             };
-            return Ok(StartPlan::dial(iroh_secret, UiCommand::Connect {
-                spec: DialSpec::CardSetup {
-                    canonical_pin,
-                    self_card: Box::new(self_card),
-                    target_ip,
-                    channel,
-                    relays,
+            return Ok(StartPlan::dial(
+                iroh_secret,
+                UiCommand::Connect {
+                    spec: DialSpec::CardSetup {
+                        canonical_pin,
+                        self_card: Box::new(self_card),
+                        target_ip,
+                        channel,
+                        relays,
+                    },
                 },
-            }));
+            ));
         }
         Role::Connect => {}
     }
@@ -1081,20 +1100,26 @@ fn build_start_plan(cfg: FfiConfig) -> Result<StartPlan, String> {
     // the two application keys, hands exactly one of them the listening half.
     Ok(
         match session_role(key_identity.identity.public_key(), peer_public_key) {
-            SessionRole::Host => StartPlan::host(iroh_secret, UiCommand::StartServer {
-                mode: ServerMode::Key {
-                    identity: Box::new(key_identity),
-                    peer_public_key,
-                    channel,
+            SessionRole::Host => StartPlan::host(
+                iroh_secret,
+                UiCommand::StartServer {
+                    mode: ServerMode::Key {
+                        identity: Box::new(key_identity),
+                        peer_public_key,
+                        channel,
+                    },
                 },
-            }),
-            SessionRole::Dial => StartPlan::dial(iroh_secret, UiCommand::Connect {
-                spec: DialSpec::Key {
-                    identity: Box::new(key_identity),
-                    peer_public_key,
-                    channel,
+            ),
+            SessionRole::Dial => StartPlan::dial(
+                iroh_secret,
+                UiCommand::Connect {
+                    spec: DialSpec::Key {
+                        identity: Box::new(key_identity),
+                        peer_public_key,
+                        channel,
+                    },
                 },
-            }),
+            ),
         },
     )
 }
@@ -1206,7 +1231,11 @@ pub unsafe extern "C" fn duocb_is_running(handle: *const DuocbHandle) -> c_int {
     if handle.is_null() {
         return -1;
     }
-    if unsafe { &*handle }.is_running() { 1 } else { 0 }
+    if unsafe { &*handle }.is_running() {
+        1
+    } else {
+        0
+    }
 }
 
 /// Re-issue the session command this handle was started with on its
@@ -1226,7 +1255,11 @@ pub unsafe extern "C" fn duocb_reconnect(handle: *const DuocbHandle) -> c_int {
     if handle.is_null() {
         return -1;
     }
-    if unsafe { &*handle }.reconnect() { 0 } else { -2 }
+    if unsafe { &*handle }.reconnect() {
+        0
+    } else {
+        -2
+    }
 }
 
 /// Stop the session (graceful shutdown, bounded wait) and free the handle.
@@ -1604,8 +1637,7 @@ mod tests {
     fn card_setup_roles_are_identity_less() {
         let (nsec, card) = identity_with_card();
 
-        let json = serde_json::json!({ "role": "card_host", "self_card": card })
-            .to_string();
+        let json = serde_json::json!({ "role": "card_host", "self_card": card }).to_string();
         let resolved = build(&json).expect("valid card_host config");
         assert!(matches!(
             resolved.session_cmd,
@@ -1627,7 +1659,11 @@ mod tests {
             "identity_secret": nsec,
         })
         .to_string();
-        assert!(build(&json).unwrap_err().contains("card setup accepts only"));
+        assert!(
+            build(&json)
+                .unwrap_err()
+                .contains("card setup accepts only")
+        );
     }
 
     #[test]
@@ -1646,11 +1682,12 @@ mod tests {
         .to_string();
         match build(&json).expect("valid PIN").session_cmd {
             UiCommand::Connect {
-                spec: DialSpec::CardSetup {
-                    canonical_pin,
-                    target_ip,
-                    ..
-                },
+                spec:
+                    DialSpec::CardSetup {
+                        canonical_pin,
+                        target_ip,
+                        ..
+                    },
             } => {
                 assert_eq!(canonical_pin, canonical);
                 assert!(target_ip.is_none(), "no ip given → browse DNS-SD");
@@ -1688,7 +1725,10 @@ mod tests {
             })
             .to_string()
         };
-        match build(&cfg("lan_only")).expect("lan_only accepts an ip").session_cmd {
+        match build(&cfg("lan_only"))
+            .expect("lan_only accepts an ip")
+            .session_cmd
+        {
             UiCommand::Connect {
                 spec: DialSpec::CardSetup { target_ip, .. },
             } => assert_eq!(target_ip, Some("192.168.1.42".parse().unwrap())),
@@ -1720,7 +1760,11 @@ mod tests {
             "ip": "192.168.1.9",
         })
         .to_string();
-        assert!(build(&json).unwrap_err().contains("only valid for the card_join role"));
+        assert!(
+            build(&json)
+                .unwrap_err()
+                .contains("only valid for the card_join role")
+        );
     }
 
     #[test]
@@ -1734,7 +1778,10 @@ mod tests {
         assert_eq!(info["not_yet_valid"], false);
         assert_eq!(info["not_before"], card.not_before());
         assert_eq!(info["not_after"], card.not_after());
-        assert_eq!(info["not_after"], card.not_before() + duocb_core::auth::CARD_TTL_SECS);
+        assert_eq!(
+            info["not_after"],
+            card.not_before() + duocb_core::auth::CARD_TTL_SECS
+        );
         // A card is minted with the full TTL, which is well past the renewal
         // window, so a fresh one never asks to be renewed.
         assert_eq!(info["needs_renewal"], false);
@@ -1742,10 +1789,15 @@ mod tests {
         // A card whose signed window has not opened — what a device with a slow
         // clock sees — is unusable, and the app is told it is the clock.
         let not_before = duocb_core::auth::unix_now() + 24 * 60 * 60;
-        let future = identity.card_valid_from("mac-book", "a7B2c3D4", not_before).unwrap();
+        let future = identity
+            .card_valid_from("mac-book", "a7B2c3D4", not_before)
+            .unwrap();
         let info = identity_card_json(&future);
         assert_eq!(info["not_before"], not_before);
-        assert_eq!(info["not_after"], not_before + duocb_core::auth::CARD_TTL_SECS);
+        assert_eq!(
+            info["not_after"],
+            not_before + duocb_core::auth::CARD_TTL_SECS
+        );
         assert_eq!(info["expired"], true);
         assert_eq!(info["not_yet_valid"], true);
         assert_eq!(info["remaining_secs"], 0);
@@ -1781,22 +1833,19 @@ mod tests {
     fn pairing_code_is_order_free_and_refuses_a_self_pair() {
         let a = Identity::generate();
         let b = Identity::generate();
-        let card_a = std::ffi::CString::new(
-            a.card("mac-book", "a7B2c3D4").unwrap().encode(),
-        )
-        .unwrap();
-        let card_b = std::ffi::CString::new(
-            b.card("pixel", "9zKtm4Qp").unwrap().encode(),
-        )
-        .unwrap();
+        let card_a =
+            std::ffi::CString::new(a.card("mac-book", "a7B2c3D4").unwrap().encode()).unwrap();
+        let card_b = std::ffi::CString::new(b.card("pixel", "9zKtm4Qp").unwrap().encode()).unwrap();
 
         let code = |x: &std::ffi::CString, y: &std::ffi::CString| {
             let mut buf = [0 as c_char; 128];
-            let rc = unsafe {
-                duocb_pairing_code(x.as_ptr(), y.as_ptr(), buf.as_mut_ptr(), buf.len())
-            };
+            let rc =
+                unsafe { duocb_pairing_code(x.as_ptr(), y.as_ptr(), buf.as_mut_ptr(), buf.len()) };
             assert_eq!(rc, 1);
-            unsafe { CStr::from_ptr(buf.as_ptr()) }.to_str().unwrap().to_string()
+            unsafe { CStr::from_ptr(buf.as_ptr()) }
+                .to_str()
+                .unwrap()
+                .to_string()
         };
         let forward = code(&card_a, &card_b);
         assert_eq!(forward, code(&card_b, &card_a));
@@ -1807,7 +1856,12 @@ mod tests {
 
         let mut buf = [0 as c_char; 128];
         let rc = unsafe {
-            duocb_pairing_code(card_a.as_ptr(), card_a.as_ptr(), buf.as_mut_ptr(), buf.len())
+            duocb_pairing_code(
+                card_a.as_ptr(),
+                card_a.as_ptr(),
+                buf.as_mut_ptr(),
+                buf.len(),
+            )
         };
         assert_eq!(rc, -1, "one key on both sides compares nothing");
     }

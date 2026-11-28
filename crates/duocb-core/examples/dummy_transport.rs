@@ -121,14 +121,7 @@ async fn in_process_bidirectional() -> Result<()> {
         session("host", &host, transport, joiner_key, "sent by the host").await
     });
     let transport = TcpSession::dial(addr).await?;
-    session(
-        "joiner",
-        &joiner,
-        transport,
-        host_key,
-        "sent by the joiner",
-    )
-    .await?;
+    session("joiner", &joiner, transport, host_key, "sent by the joiner").await?;
     hosting.await.context("hosting task")??;
     Ok(())
 }
@@ -185,14 +178,10 @@ async fn lan_peer(identity: Identity, peer_key: nostr_sdk::PublicKey) -> Result<
             println!("this key hosts — listening on {bound}, advertising {addr:?} over mDNS");
             // Dropping the advert withdraws the record, so it is held for the
             // whole session.
-            let _advert = duocb_core::lan::dnssd_advertise_hosting(
-                &identity,
-                peer_key,
-                &addr,
-                &[reachable],
-            )
-            .await
-            .context("advertising the hosting record")?;
+            let _advert =
+                duocb_core::lan::dnssd_advertise_hosting(&identity, peer_key, &addr, &[reachable])
+                    .await
+                    .context("advertising the hosting record")?;
             let transport = TcpSession::accept(&listener).await?;
             session("peer", &identity, transport, peer_key, &text).await?;
         }
@@ -202,10 +191,7 @@ async fn lan_peer(identity: Identity, peer_key: nostr_sdk::PublicKey) -> Result<
                 .await
                 .context("looking up the hosting record")?
                 .context("the peer is not hosting on this network")?;
-            println!(
-                "found {:?} (direct addrs {:?})",
-                found.payload, found.addrs
-            );
+            println!("found {:?} (direct addrs {:?})", found.payload, found.addrs);
             let transport = TcpSession::dial_record(&found.payload).await?;
             session("peer", &identity, transport, peer_key, &text).await?;
         }

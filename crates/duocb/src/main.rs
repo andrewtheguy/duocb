@@ -41,7 +41,9 @@ fn parse_cli() -> Result<Cli, Box<dyn std::error::Error>> {
 /// flag we *do* own is an error rather than a silently different setup — a
 /// channel override that was quietly dropped would make a test look like it
 /// exercised a path it never touched.
-fn parse_args(args: impl Iterator<Item = std::ffi::OsString>) -> Result<Cli, Box<dyn std::error::Error>> {
+fn parse_args(
+    args: impl Iterator<Item = std::ffi::OsString>,
+) -> Result<Cli, Box<dyn std::error::Error>> {
     use duocb_core::net::SignalChannel;
 
     let mut config = None;
@@ -114,7 +116,14 @@ fn set_platform_fonts(ui: &MainWindow) {
     // The command-modifier label for shortcut hints: ⌘ on macOS, Ctrl elsewhere
     // (matching Slint's `control` modifier), so hints show only the one that
     // applies to this build instead of always "Ctrl/⌘".
-    state.set_cmd_label(if cfg!(target_os = "macos") { "⌘" } else { "Ctrl" }.into());
+    state.set_cmd_label(
+        if cfg!(target_os = "macos") {
+            "⌘"
+        } else {
+            "Ctrl"
+        }
+        .into(),
+    );
     state.set_app_version(env!("CARGO_PKG_VERSION").into());
 }
 

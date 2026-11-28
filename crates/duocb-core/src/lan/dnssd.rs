@@ -223,7 +223,9 @@ mod desktop {
             let pin = crate::pin::normalize_pin(&std::env::var("DUOCB_TEST_PIN").unwrap())
                 .expect("valid PIN");
             let candidates = pin_record::candidate_keys(&pin).await.unwrap();
-            let found = crate::lan::dnssd_lookup_pin_record(&candidates).await.unwrap();
+            let found = crate::lan::dnssd_lookup_pin_record(&candidates)
+                .await
+                .unwrap();
             match found {
                 Some(f) => println!("FOUND node_id={} addrs={:?}", f.payload, f.addrs),
                 None => println!("MISS"),
@@ -1034,7 +1036,9 @@ mod ios {
                 if self.started.contains(&name) {
                     continue;
                 }
-                let Ok(instance) = name.to_str() else { continue };
+                let Ok(instance) = name.to_str() else {
+                    continue;
+                };
                 // Our labels are lowercase hex, but mDNS names are
                 // case-insensitive and another stack may echo them differently —
                 // match the desktop half, which lowercases too.

@@ -128,7 +128,10 @@ impl TcpSession {
     /// the shipping runtime reports for a record it cannot read.
     pub async fn dial_record(addr: &TransportAddr) -> Result<Self> {
         let peer = socket_addr(addr).with_context(|| {
-            format!("hosting record names the {:?} transport, not TCP", addr.kind())
+            format!(
+                "hosting record names the {:?} transport, not TCP",
+                addr.kind()
+            )
         })?;
         Self::dial(peer).await
     }

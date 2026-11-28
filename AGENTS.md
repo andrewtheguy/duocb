@@ -1,7 +1,7 @@
 - strict no backward compatibility, legacy codes, or changelogs at all
 
-- run `cargo clippy --workspace --all-targets` and `cargo test --workspace` after rust code changes
-- no cargo fmt
+- run `cargo clippy --workspace --all-targets` and `cargo test --workspace` after rust code changes; a `cargo fmt` reformat alone runs neither
+- rust is kept as `cargo fmt` formats it under `rustfmt.toml`, and CI checks it
 
 # Workspace layout
 

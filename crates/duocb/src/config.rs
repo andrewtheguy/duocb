@@ -67,7 +67,10 @@ impl std::fmt::Debug for Config {
             .field("identity_secret", &"***")
             .field("device_suffix", &self.device_suffix)
             .field("my_name", &self.my_name)
-            .field("self_card", &self.self_card.as_ref().map(|_| "<signed card>"))
+            .field(
+                "self_card",
+                &self.self_card.as_ref().map(|_| "<signed card>"),
+            )
             .field("peers", &self.peers.len())
             .finish()
     }
@@ -175,8 +178,7 @@ impl ConfigLock {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Config::default()),
             Ok(content) => content,
             Err(e) => {
-                return Err(e)
-                    .with_context(|| format!("reading config {}", self.path.display()));
+                return Err(e).with_context(|| format!("reading config {}", self.path.display()));
             }
         };
         let mut config: Config = serde_json::from_str(&content)
@@ -203,7 +205,9 @@ impl ConfigLock {
             },
         )?;
         let identity = duocb_core::auth::Identity::parse_nsec(&config.identity_secret)
-            .with_context(|| format!("config {} has an invalid identity key", self.path.display()))?;
+            .with_context(|| {
+                format!("config {} has an invalid identity key", self.path.display())
+            })?;
         if !duocb_core::identity::is_valid_suffix(&config.device_suffix) {
             anyhow::bail!(
                 "config {} has an invalid device suffix",
@@ -418,9 +422,7 @@ mod tests {
 
         let fresh = lock.load().expect("load fresh config");
         assert!(duocb_core::auth::Identity::parse_nsec(&fresh.identity_secret).is_ok());
-        assert!(duocb_core::identity::is_valid_suffix(
-            &fresh.device_suffix
-        ));
+        assert!(duocb_core::identity::is_valid_suffix(&fresh.device_suffix));
         assert!(fresh.self_card.is_none());
 
         let saved = configured("desktop");
@@ -464,7 +466,9 @@ mod tests {
         saved.peers = vec![stale.encode()];
         lock.save(&saved).expect("save");
 
-        let loaded = lock.load().expect("an expired peer must not break the load");
+        let loaded = lock
+            .load()
+            .expect("an expired peer must not break the load");
         assert_eq!(loaded.peers.len(), 1);
         assert!(
             duocb_core::auth::IdentityCard::parse(&loaded.peers[0])
@@ -486,7 +490,9 @@ mod tests {
         let lock = acquire_lock(&path).expect("lock");
         let error = lock.load().expect_err("malformed config must fail");
         assert!(
-            error.to_string().contains(&format!("parsing config {}", path.display())),
+            error
+                .to_string()
+                .contains(&format!("parsing config {}", path.display())),
             "error should identify the malformed config: {error:#}"
         );
 
@@ -506,7 +512,9 @@ mod tests {
         std::fs::write(&path, b"").unwrap();
         let error = lock.load().expect_err("empty config must fail");
         assert!(
-            error.to_string().contains(&format!("parsing config {}", path.display())),
+            error
+                .to_string()
+                .contains(&format!("parsing config {}", path.display())),
             "error should identify the empty config: {error:#}"
         );
 
@@ -663,7 +671,10 @@ mod tests {
             "{ not valid json",
             "the unreadable file must be kept, not deleted"
         );
-        assert_ne!(fresh.identity_secret, before, "a reset mints a new identity");
+        assert_ne!(
+            fresh.identity_secret, before,
+            "a reset mints a new identity"
+        );
         assert!(fresh.self_card.is_none());
 
         let loaded = lock.load().expect("the replacement config loads");

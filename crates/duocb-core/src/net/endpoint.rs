@@ -259,10 +259,7 @@ pub async fn connect_to_server(
     match tokio::time::timeout(CONNECT_TIMEOUT, endpoint.connect(server_addr, ALPN)).await {
         Ok(Ok(conn)) => Ok(conn),
         Ok(Err(e)) => Err(anyhow::Error::from(e).context("Failed to connect to server")),
-        Err(_) => anyhow::bail!(
-            "Connection timed out after {}s",
-            CONNECT_TIMEOUT.as_secs()
-        ),
+        Err(_) => anyhow::bail!("Connection timed out after {}s", CONNECT_TIMEOUT.as_secs()),
     }
 }
 
@@ -300,7 +297,10 @@ pub fn connection_paths(conn: &iroh::endpoint::Connection) -> Vec<ConnPath> {
 /// the on-demand status snapshot and the debug path logger.
 fn describe_path(remote: &TransportAddr, rtt: Duration) -> (ConnPathKind, String) {
     match remote {
-        TransportAddr::Ip(addr) => (ConnPathKind::Direct, format!("Direct {addr} (rtt {rtt:.0?})")),
+        TransportAddr::Ip(addr) => (
+            ConnPathKind::Direct,
+            format!("Direct {addr} (rtt {rtt:.0?})"),
+        ),
         TransportAddr::Relay(url) => (ConnPathKind::Relay, format!("Relay {url} (rtt {rtt:.0?})")),
         other => (ConnPathKind::Other, format!("{other:?} (rtt {rtt:.0?})")),
     }

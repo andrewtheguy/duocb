@@ -16,8 +16,8 @@
 //! the only way back is for the owner to hand over a fresh card.
 
 use anyhow::{Context, Result};
-use nostr_sdk::prelude::*;
 use nostr_sdk::prelude::secp256k1::Message;
+use nostr_sdk::prelude::*;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -104,7 +104,11 @@ pub fn pairing_code(a: &PublicKey, b: &PublicKey) -> Result<String> {
     } else {
         (b, a)
     };
-    Ok(format!("{} {}", key_fingerprint(low), key_fingerprint(high)))
+    Ok(format!(
+        "{} {}",
+        key_fingerprint(low),
+        key_fingerprint(high)
+    ))
 }
 
 /// Persisted, application-level identity. Debug output never exposes the secret.
@@ -175,7 +179,12 @@ impl Identity {
     /// one past [`CARD_TTL_SECS`] is how tests produce an expired card without
     /// waiting, and post-dating one produces a not-yet-valid card; production
     /// code wants [`Self::card`].
-    pub fn card_valid_from(&self, name: &str, suffix: &str, not_before: u64) -> Result<IdentityCard> {
+    pub fn card_valid_from(
+        &self,
+        name: &str,
+        suffix: &str,
+        not_before: u64,
+    ) -> Result<IdentityCard> {
         validate_name(name)?;
         let name = display_identity(name, suffix);
         split_display_identity(&name)?;
@@ -262,7 +271,9 @@ pub struct IdentityCard {
 
 impl IdentityCard {
     fn from_event(event: Event) -> Result<Self> {
-        event.verify().context("identity card signature is invalid")?;
+        event
+            .verify()
+            .context("identity card signature is invalid")?;
         if event.kind != Kind::from_u16(IDENTITY_CARD_KIND) {
             anyhow::bail!("identity card has the wrong event kind");
         }
@@ -272,10 +283,7 @@ impl IdentityCard {
         let content: CardContent =
             serde_json::from_str(&event.content).context("identity card payload is invalid")?;
         if content.version != IDENTITY_CARD_VERSION {
-            anyhow::bail!(
-                "identity card version {} is unsupported",
-                content.version
-            );
+            anyhow::bail!("identity card version {} is unsupported", content.version);
         }
         split_display_identity(&content.name)?;
         // Window checks that compare only signed fields against each other, so
@@ -471,7 +479,11 @@ mod tests {
                 .all(|c| c == ' ' || c.is_ascii_digit() || c.is_ascii_uppercase()),
             "unexpected characters in {fp}"
         );
-        assert!(fp.chars().filter(|c| *c != ' ').all(|c| c.is_ascii_hexdigit()));
+        assert!(
+            fp.chars()
+                .filter(|c| *c != ' ')
+                .all(|c| c.is_ascii_hexdigit())
+        );
         // 80 bits shown, so an impostor faces a 2^80 second preimage.
         assert_eq!(FINGERPRINT_BYTES * 8, 80);
     }
@@ -494,7 +506,11 @@ mod tests {
         // reads off the trusted-peer rows.
         let groups: Vec<&str> = code.split(' ').collect();
         assert_eq!(groups.len(), 2 * (FINGERPRINT_BYTES / 2));
-        assert!(groups.iter().all(|g| g.len() == 4 && g.chars().all(|c| c.is_ascii_hexdigit())));
+        assert!(
+            groups
+                .iter()
+                .all(|g| g.len() == 4 && g.chars().all(|c| c.is_ascii_hexdigit()))
+        );
     }
 
     /// The code is a concatenation of the per-key fingerprints, not a fresh

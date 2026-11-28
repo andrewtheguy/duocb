@@ -647,8 +647,7 @@ mod tests {
     #[test]
     fn test_key_challenge_and_proof_roundtrip() {
         let challenge = KeyChallenge::new("server-key", "server-nonce", "server-proof");
-        let decoded =
-            decode_key_challenge(&encode_key_challenge(&challenge).unwrap()).unwrap();
+        let decoded = decode_key_challenge(&encode_key_challenge(&challenge).unwrap()).unwrap();
         assert_eq!(decoded.public_key, "server-key");
         assert_eq!(decoded.nonce, "server-nonce");
         assert_eq!(decoded.proof, "server-proof");
@@ -740,8 +739,8 @@ mod tests {
     fn test_card_offer_roundtrip() {
         let identity = crate::auth::Identity::generate();
         let card = identity.card("mac-book", "a7B2c3D4").unwrap();
-        let decoded = decode_card_offer(&encode_card_offer(&CardOffer::new(card.encode())).unwrap())
-            .unwrap();
+        let decoded =
+            decode_card_offer(&encode_card_offer(&CardOffer::new(card.encode())).unwrap()).unwrap();
         assert_eq!(decoded.version, DUOCB_PROTO_VERSION);
         // The receiver re-parses through the normal verifying path.
         let parsed = crate::auth::IdentityCard::parse(&decoded.card).unwrap();

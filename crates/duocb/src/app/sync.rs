@@ -7,7 +7,8 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::time::Instant;
 
 use super::{
-    App, CopyTarget, card_expiry_note, item::ClipItem, item::PEEK_LIMIT, short_id, unusable_card_message,
+    App, CopyTarget, card_expiry_note, item::ClipItem, item::PEEK_LIMIT, short_id,
+    unusable_card_message,
 };
 use crate::{ClipRow, MainWindow, PathRow, PeerRow, UiState};
 use duocb_core::auth::IdentityCard;
@@ -177,7 +178,11 @@ impl App {
         let pin_len = duocb_core::pin::pin_input_len(&combined);
         let pin_full = pin_len == duocb_core::pin::PIN_LEN;
         s.set_pin_incomplete(if pin_len > 0 && !pin_full {
-            format!("Keep typing — {pin_len} of {} characters", duocb_core::pin::PIN_LEN).into()
+            format!(
+                "Keep typing — {pin_len} of {} characters",
+                duocb_core::pin::PIN_LEN
+            )
+            .into()
         } else {
             SharedString::default()
         });

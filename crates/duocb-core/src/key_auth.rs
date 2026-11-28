@@ -47,9 +47,10 @@ use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 
 use crate::auth::{Identity, verify_auth_signature};
 use crate::protocol::{
-    AuthRequest, AuthResponse, KeyChallenge, KeyProof, MAX_CONTROL_MESSAGE_SIZE, decode_auth_request,
-    decode_auth_response, decode_key_challenge, decode_key_proof, encode_auth_request,
-    encode_auth_response, encode_key_challenge, encode_key_proof, read_length_prefixed,
+    AuthRequest, AuthResponse, KeyChallenge, KeyProof, MAX_CONTROL_MESSAGE_SIZE,
+    decode_auth_request, decode_auth_response, decode_key_challenge, decode_key_proof,
+    encode_auth_request, encode_auth_response, encode_key_challenge, encode_key_proof,
+    read_length_prefixed,
 };
 
 /// A fresh 256-bit nonce, base64url. One per side per handshake: it is what
